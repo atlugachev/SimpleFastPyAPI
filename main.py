@@ -6,7 +6,11 @@ from app.schema import UserCreate, UserUpdate
 
 
 
-app = FastAPI()
+app = FastAPI(
+    root_path="/burnell",
+    docs_url="/docs",
+    openapi_url="/openapi.json"
+)
 
 
 @app.get("/users/")
