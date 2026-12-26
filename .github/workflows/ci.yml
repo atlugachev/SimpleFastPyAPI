@@ -1,5 +1,5 @@
 
-name: Docker CI
+name: Docker CI/CD
 
 on:
   push:
@@ -18,7 +18,40 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build Docker image
-        run: docker build -t users-api:test .
+        run: docker build --platform linux/amd64 -t users-api:test .
 
       - name: Run tests inside Docker image
         run: docker run --rm users-api:test python -m pytest -v
+
+      - name: Save Docker image
+        if: github.event_name == 'push'
+        run: docker save users-api:test -o users-api.tar
+
+      - name: Copy image to server
+        if: github.event_name == 'push'
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          port: ${{ secrets.SERVER_PORT }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          source: "users-api.tar"
+          target: "/home/burnell/"
+
+      - name: Deploy on server
+        if: github.event_name == 'push'
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          port: ${{ secrets.SERVER_PORT }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          script: |
+            podman load -i /home/burnell/users-api.tar
+            podman rm -f users-api || true
+            podman run -d \
+              --name users-api \
+              --restart=always \
+              -p 8023:8000 \
+              docker.io/library/users-api:test
+            rm -f /home/burnell/users-api.tar
