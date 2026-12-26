@@ -25,7 +25,9 @@ jobs:
 
       - name: Save Docker image
         if: github.event_name == 'push'
-        run: docker save users-api:test -o users-api.tar
+        run: |
+          docker save users-api:test -o users-api.tar
+          chmod 644 users-api.tar
 
       - name: Copy image to server
         if: github.event_name == 'push'
