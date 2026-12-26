@@ -29,6 +29,11 @@ jobs:
           docker save users-api:test -o users-api.tar
           chmod 644 users-api.tar
 
+      - name: Check server connection
+        if: github.event_name == 'push'
+        run: |
+          nc -vz -w 10 ${{ secrets.SERVER_HOST }} ${{ secrets.SERVER_PORT }}
+
       - name: Copy image to server
         if: github.event_name == 'push'
         uses: appleboy/scp-action@v0.1.7
